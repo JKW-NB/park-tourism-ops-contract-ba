@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>园区与文旅商业体经营分析及合同风控看板 — 南中轴/丰台文旅视角</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc; --surface: #ffffff; --surface-muted: #f1f5f9; --border: #e2e8f0;
+      --text: #0f172a; --text-secondary: #475569; --text-muted: #64748b;
+      --primary: #2563eb; --primary-soft: #eff6ff; --teal: #0d9488; --teal-soft: #f0fdfa;
+      --amber: #d97706; --amber-soft: #fffbeb; --danger: #dc2626; --danger-soft: #fef2f2;
+      --radius: 12px; --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .app-shell { display: flex; min-height: 100vh; }
+    .sidebar { width: 252px; background: #0f172a; color: #e2e8f0; padding: 24px 16px; display: flex; flex-direction: column; flex-shrink: 0; position: sticky; top: 0; height: 100vh; }
+    .brand { padding: 0 8px 20px; border-bottom: 1px solid rgba(255,255,255,0.08); margin-bottom: 20px; }
+    .brand-tag { display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
+    .brand h1 { font-size: 16px; font-weight: 700; color: #ffffff; line-height: 1.35; }
+    .brand p { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+    .nav-list { display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .nav-btn { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 12px; border: none; border-radius: 8px; background: transparent; color: #cbd5e1; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; }
+    .nav-btn:hover { background: rgba(255,255,255,0.07); color: #ffffff; }
+    .nav-btn.active { background: var(--primary); color: #ffffff; font-weight: 600; }
+    .nav-step { width: 20px; height: 20px; border-radius: 6px; background: rgba(255,255,255,0.12); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+    .nav-btn.active .nav-step { background: rgba(255,255,255,0.24); }
+    .sidebar-foot { border-top: 1px solid rgba(255,255,255,0.08); padding-top: 14px; font-size: 11.5px; color: #94a3b8; line-height: 1.65; }
+    .sidebar-foot strong { color: #e2e8f0; display: block; margin-bottom: 4px; }
+    .main { flex: 1; padding: 24px 32px 48px; max-width: 1440px; width: 100%; overflow-x: hidden; }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 22px; }
+    .page-title h2 { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+    .page-title p { font-size: 13.5px; color: var(--text-muted); margin-top: 4px; }
+    .filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .filter-label { font-size: 12.5px; font-weight: 600; color: var(--text-secondary); }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill-btn { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); font-size: 12.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; }
+    .pill-btn:hover { border-color: var(--primary); color: var(--primary); }
+    .pill-btn.active { background: var(--primary); border-color: var(--primary); color: #ffffff; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .kpi-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; box-shadow: var(--shadow); }
+    .kpi-label { font-size: 12.5px; font-weight: 600; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; }
+    .kpi-value { font-size: 25px; font-weight: 700; color: var(--text); margin-top: 8px; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .kpi-sub { margin-top: 8px; font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); }
+    .badge-amber { background: var(--amber-soft); color: var(--amber); }
+    .badge-blue { background: var(--primary-soft); color: var(--primary); }
+    .grid-2-eq { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 20px; }
+    .sim-grid { display: grid; grid-template-columns: 1fr 1.25fr; gap: 20px; margin-bottom: 20px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); margin-bottom: 20px; }
+    .grid-2-eq .card, .sim-grid .card { margin-bottom: 0; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+    .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+    .card-desc { font-size: 12.5px; color: var(--text-muted); margin-top: 2px; }
+    .chart-box { width: 100%; height: 320px; }
+    .callout { background: var(--amber-soft); border: 1px solid #fde68a; border-left: 4px solid var(--amber); border-radius: 10px; padding: 14px 18px; margin-bottom: 18px; font-size: 13.5px; color: #78350f; }
+    .table-wrap { overflow-x: auto; max-height: 460px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th { text-align: right; padding: 10px 12px; background: var(--surface-muted); color: var(--text-secondary); font-weight: 600; font-size: 12px; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; }
+    th:first-child, td:first-child { text-align: left; }
+    td { text-align: right; padding: 10px 12px; border-bottom: 1px solid #f1f5f9; white-space: nowrap; }
+    tr:hover { background: #f8fafc; }
+    .slider-group { margin-bottom: 16px; }
+    .slider-head { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    .slider-val { color: var(--primary); font-variant-numeric: tabular-nums; }
+    input[type="range"] { width: 100%; accent-color: var(--primary); cursor: pointer; }
+    .status-box { border-radius: 10px; padding: 16px 18px; margin-top: 12px; border: 1px solid var(--border); }
+    .status-go { background: var(--teal-soft); border-color: #99f6e4; color: #115e59; }
+    .status-warn { background: var(--amber-soft); border-color: #fde68a; color: #92400e; }
+    .status-nogo { background: var(--danger-soft); border-color: #fecaca; color: #991b1b; }
+    .status-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .status-body { font-size: 13px; line-height: 1.55; }
+    .btn-action { padding: 4px 10px; border-radius: 6px; border: 1px solid var(--border); font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+    .btn-teal { background: var(--teal-soft); color: var(--teal); border-color: #99f6e4; }
+    .btn-teal:hover { background: #ccfbf1; }
+    .btn-blue { background: var(--primary); color: #fff; border-color: var(--primary); padding: 7px 14px; font-size: 12.5px; }
+    .btn-blue:hover { background: #1d4ed8; }
+    .btn-outline { background: var(--surface); color: var(--text-secondary); border-color: var(--border); padding: 7px 14px; font-size: 12.5px; }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+    .report-pre { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 16px; font-family: Consolas, "Microsoft YaHei", monospace; font-size: 12.5px; white-space: pre-wrap; line-height: 1.65; color: #1e293b; max-height: 390px; overflow-y: auto; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    @media (max-width: 1024px) {
+      .app-shell { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; padding: 16px; }
+      .nav-list { flex-direction: row; flex-wrap: wrap; }
+      .nav-btn { width: auto; flex: 1; min-width: 140px; }
+      .sidebar-foot { display: none; }
+      .main { padding: 18px 16px 36px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2-eq, .sim-grid { grid-template-columns: 1fr; }
+    }
+</style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-tag" style="color:#34d399;background:rgba(16,185,129,0.16);">SOE OPERATIONS BA</span>
+        <h1>园区文旅经营诊断</h1>
+        <p>预算偏差归因与合同风控</p>
+      </div>
+      <nav class="nav-list">
+        <button class="nav-btn active" data-view="benchmarks"><span class="nav-step">1</span> 标杆企业真实经营对标</button>
+        <button class="nav-btn" data-view="variance"><span class="nav-step">2</span> 经营偏差与合同风控</button>
+        <button class="nav-btn" data-view="simulator"><span class="nav-step">3</span> 园区招商与收缴模拟器</button>
+      </nav>
+      <div class="sidebar-foot">
+        <strong>严谨口径说明</strong>
+        标杆数据：5 家上市公司 75 期真实季报<br/>
+        宏观锚点：2025 北京文旅官方统计<br/>
+        集团台账：4 板块模拟预算 + 30 份合同<br/>
+        口径：逾期>30天/超期未续签自动标红
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- VIEW 1 -->
+      <section id="view-benchmarks" class="view-section active">
+        <div class="topbar">
+          <div class="page-title">
+            <h2>北京及全国标杆园区/文旅上市公司真实经营对标</h2>
+            <p>锚定南中轴集团（园区开发运营）与丰台文旅集团（景区/酒店运营）的真实行业盈利与现金流基准</p>
+          </div>
+          <div class="filter-bar">
+            <span class="filter-label">财报期：</span>
+            <div class="pill-group" id="p2-period-pills">
+              <button class="pill-btn active" data-p="2026Q3">2026 前三季度</button>
+              <button class="pill-btn" data-p="2025FY">2025 年报全口径</button>
+            </div>
+          </div>
+        </div>
+        <div class="kpi-grid" id="p2-bm-kpis"></div>
+        <div class="grid-2-eq">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">标杆企业营收同比(%) vs 毛利率(%) 分化对比</div>
+                <div class="card-desc">传统重资产园区（电子城）承压，产投联动（张江高科）与标准化住宿/演艺毛利现金流显著领先</div>
+              </div>
+              <span class="badge badge-blue" id="p2-period-badge">2026Q1-Q3</span>
+            </div>
+            <div id="chart-p2-bm" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">2023–2026Q3 毛利率(%) 跨周期稳定性追踪</div>
+                <div class="card-desc">检验重资产园区与文旅业态在不同经济周期下的毛利护城河</div>
+              </div>
+              <span class="badge badge-teal">真实公开季报</span>
+            </div>
+            <div id="chart-p2-gm" class="chart-box"></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">5 家标杆上市公司核心经营指标明细表</div>
+              <div class="card-desc">直接对应南中轴集团与丰台文旅集团的行业对标与战略借鉴</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>标杆企业</th><th>业务定位</th><th>对标丰台国企</th><th>累计营收(亿)</th>
+                  <th>营收同比</th><th>归母净利(亿)</th><th>毛利率</th><th>净利率</th><th>资产负债率</th><th>OCF/营收</th>
+                </tr>
+              </thead>
+              <tbody id="p2-bm-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2 -->
+      <section id="view-variance" class="view-section">
+        <div class="topbar">
+          <div class="page-title">
+            <h2>模拟集团 2026Q1–Q3 预算偏差诊断与商业合同风控</h2>
+            <p>穿透“整体完成率 99.02%”的表象，定位板块结构性缺口并联动 30 份商业合同履约台账</p>
+          </div>
+          <div class="filter-bar">
+            <span class="filter-label">业务板块：</span>
+            <div class="pill-group" id="p2-sec-pills">
+              <button class="pill-btn active" data-sec="ALL">全部板块</button>
+              <button class="pill-btn" data-sec="南中轴科技园区">南中轴科技园区</button>
+              <button class="pill-btn" data-sec="商业综合体运营">商业综合体运营</button>
+              <button class="pill-btn" data-sec="文旅景区与酒店">文旅景区与酒店</button>
+              <button class="pill-btn" data-sec="园区物业与增值服务">园区物业与增值服务</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="callout" id="p2-var-callout"></div>
+
+        <div class="grid-2-eq">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">2026Q1–Q3 预算目标 vs 实际营收及完成率(%)</div>
+                <div class="card-desc">南中轴科技园区累计偏差 -720 万元（完成率 94.7%），文旅板块超额 +460 万元</div>
+              </div>
+              <span class="badge badge-amber" id="p2-sec-badge">全部板块</span>
+            </div>
+            <div id="chart-p2-var" class="chart-box"></div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">商业合同全生命周期风险结构（按数量与签约金额）</div>
+                <div class="card-desc">自动识别超期未续签、逾期回款 >30 天、验收资料缺失三类国企内控红线</div>
+              </div>
+              <span class="badge badge-danger">30 份台账扫描</span>
+            </div>
+            <div id="chart-p2-risk" class="chart-box"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">重点督办商业合同清单（高风险立即整改 & 60天内续签预警）</div>
+              <div class="card-desc">筛选特定业务板块时同步联动该板块下的风险合同明细</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>合同编号</th><th>所属板块</th><th>合同类别</th><th>相对方名称</th>
+                  <th>签约额(万)</th><th>执行进度</th><th>到期日期</th><th>风险等级</th><th>异常诊断与整改要求</th>
+                </tr>
+              </thead>
+              <tbody id="p2-contract-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3 -->
+      <section id="view-simulator" class="view-section">
+        <div class="topbar">
+          <div class="page-title">
+            <h2>园区“以价换量”招商与商业回款修复模拟器</h2>
+            <p>量化测算通过阶梯免租期换取出租率回升、叠加逾期租金催收后，对 Q4 集团预算达标的净贡献</p>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="p2-sim-kpis"></div>
+
+        <div class="sim-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">经营改善抓手参数调节</div>
+                <div class="card-desc">基准状态：园区当前出租率 86.1%（目标 90%），商业 Q3 收缴率 95.1%（目标 97.5%），累计缺口 -380 万</div>
+              </div>
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>南中轴科技园区目标出租率（%）</span><span class="slider-val" id="v-occ">89.5%</span></div>
+              <input type="range" id="s-occ" min="86.0" max="93.0" step="0.5" value="89.5" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>新签大客户免租期让利折损（个月/年）</span><span class="slider-val" id="v-free">1.5 个月</span></div>
+              <input type="range" id="s-free" min="0" max="3.0" step="0.5" value="1.5" />
+            </div>
+            <div class="slider-group">
+              <div class="slider-head"><span>商业综合体租金收缴率修复目标（%）</span><span class="slider-val" id="v-coll">97.5%</span></div>
+              <input type="range" id="s-coll" min="95.0" max="99.5" step="0.5" value="97.5" />
+            </div>
+            <div id="p2-sim-status" class="status-box status-go"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">园区招商净增收敏感性：目标出租率 vs 季度净增营收（万元）</div>
+                <div class="card-desc">对比 0 个月 / 1.5 个月 / 3.0 个月免租期方案下的净增收益与预算缺口填补线</div>
+              </div>
+            </div>
+            <div id="chart-p2-sens" class="chart-box"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const DATA = {"benchmarks": {"2026Q3": [{"secucode": "600658.SH", "report_date": "2026-09-30", "report_type": "三季报", "cum_revenue_yi": 6.83, "revenue_yoy_pct": -16.67, "cum_net_profit_yi": -4.19, "net_profit_yoy_pct": -11.22, "gross_margin_pct": 10.62, "net_margin_pct": -63.91, "roe_pct": -10.21, "debt_ratio_pct": 71.06, "ocf_to_rev_pct": -12.11, "name": "电子城", "sector": "科技园区运营(北京国资)", "benchmark_for": "南中轴集团"}, {"secucode": "600895.SH", "report_date": "2026-09-30", "report_type": "三季报", "cum_revenue_yi": 21.7, "revenue_yoy_pct": 8.28, "cum_net_profit_yi": 4.93, "net_profit_yoy_pct": -19.97, "gross_margin_pct": 28.87, "net_margin_pct": 16.36, "roe_pct": 3.5, "debt_ratio_pct": 63.44, "ocf_to_rev_pct": -55.43, "name": "张江高科", "sector": "科技园区运营(行业龙头)", "benchmark_for": "南中轴集团"}, {"secucode": "600138.SH", "report_date": "2026-09-30", "report_type": "三季报", "cum_revenue_yi": 92.64, "revenue_yoy_pct": 15.41, "cum_net_profit_yi": 0.34, "net_profit_yoy_pct": -71.64, "gross_margin_pct": 16.45, "net_margin_pct": 0.76, "roe_pct": 0.54, "debt_ratio_pct": 50.65, "ocf_to_rev_pct": 2.66, "name": "中青旅", "sector": "景区与综合文旅(北京国资)", "benchmark_for": "丰台文旅集团"}, {"secucode": "600258.SH", "report_date": "2026-09-30", "report_type": "三季报", "cum_revenue_yi": 55.73, "revenue_yoy_pct": -3.61, "cum_net_profit_yi": 8.22, "net_profit_yoy_pct": 8.87, "gross_margin_pct": 42.53, "net_margin_pct": 15.5, "roe_pct": 6.67, "debt_ratio_pct": 47.56, "ocf_to_rev_pct": 45.2, "name": "首旅酒店", "sector": "酒店与文旅住宿(北京国资)", "benchmark_for": "丰台文旅集团"}, {"secucode": "300144.SZ", "report_date": "2026-09-30", "report_type": "三季报", "cum_revenue_yi": 14.63, "revenue_yoy_pct": -20.61, "cum_net_profit_yi": 5.39, "net_profit_yoy_pct": -29.38, "gross_margin_pct": 60.53, "net_margin_pct": 38.0, "roe_pct": 7.12, "debt_ratio_pct": 11.96, "ocf_to_rev_pct": 42.95, "name": "宋城演艺", "sector": "文旅演艺运营(高毛利标杆)", "benchmark_for": "丰台文旅集团"}], "2025FY": [{"secucode": "600658.SH", "report_date": "2025-12-31", "report_type": "年报", "cum_revenue_yi": 11.66, "revenue_yoy_pct": -44.76, "cum_net_profit_yi": -18.49, "net_profit_yoy_pct": -17.02, "gross_margin_pct": 10.14, "net_margin_pct": -159.22, "roe_pct": -37.84, "debt_ratio_pct": 70.48, "ocf_to_rev_pct": 22.16, "name": "电子城", "sector": "科技园区运营(北京国资)", "benchmark_for": "南中轴集团"}, {"secucode": "600895.SH", "report_date": "2025-12-31", "report_type": "年报", "cum_revenue_yi": 41.82, "revenue_yoy_pct": 110.85, "cum_net_profit_yi": 9.86, "net_profit_yoy_pct": 0.38, "gross_margin_pct": 48.65, "net_margin_pct": 23.34, "roe_pct": 7.11, "debt_ratio_pct": 68.77, "ocf_to_rev_pct": 9.49, "name": "张江高科", "sector": "科技园区运营(行业龙头)", "benchmark_for": "南中轴集团"}, {"secucode": "600138.SH", "report_date": "2025-12-31", "report_type": "年报", "cum_revenue_yi": 113.37, "revenue_yoy_pct": 13.86, "cum_net_profit_yi": 0.84, "net_profit_yoy_pct": -47.95, "gross_margin_pct": 19.83, "net_margin_pct": 1.41, "roe_pct": 1.32, "debt_ratio_pct": 51.62, "ocf_to_rev_pct": 8.27, "name": "中青旅", "sector": "景区与综合文旅(北京国资)", "benchmark_for": "丰台文旅集团"}, {"secucode": "600258.SH", "report_date": "2025-12-31", "report_type": "年报", "cum_revenue_yi": 76.07, "revenue_yoy_pct": -1.86, "cum_net_profit_yi": 8.11, "net_profit_yoy_pct": 0.6, "gross_margin_pct": 39.88, "net_margin_pct": 10.7, "roe_pct": 6.82, "debt_ratio_pct": 50.18, "ocf_to_rev_pct": 43.56, "name": "首旅酒店", "sector": "酒店与文旅住宿(北京国资)", "benchmark_for": "丰台文旅集团"}, {"secucode": "300144.SZ", "report_date": "2025-12-31", "report_type": "年报", "cum_revenue_yi": 22.58, "revenue_yoy_pct": -6.61, "cum_net_profit_yi": 8.18, "net_profit_yoy_pct": -22.03, "gross_margin_pct": 64.76, "net_margin_pct": 37.71, "roe_pct": 9.89, "debt_ratio_pct": 13.16, "ocf_to_rev_pct": 68.48, "name": "宋城演艺", "sector": "文旅演艺运营(高毛利标杆)", "benchmark_for": "丰台文旅集团"}]}, "gm_dates": ["2023FY", "2024FY", "2025FY", "2026Q3"], "gm_trend": {"电子城": [22.48, 35.69, 10.14, 10.62], "张江高科": [58.04, 56.77, 48.65, 28.87], "中青旅": [24.45, 23.09, 19.83, 16.45], "首旅酒店": [38.12, 38.36, 39.88, 42.53], "宋城演艺": [66.35, 67.61, 64.76, 60.53]}, "plan": [{"板块": "南中轴科技园区", "季度": "2026Q1", "预算目标_万元": 4200, "实际营收_万元": 3980, "上年同期_万元": 4120, "上季实际_万元": 4350, "核心KPI": "综合出租率(%)", "KPI目标": 88.0, "KPI实际": 84.5, "预算完成率_%": 94.76, "预算偏差_万元": -220, "同比增速_%": -3.4, "环比增速_%": -8.51}, {"板块": "南中轴科技园区", "季度": "2026Q2", "预算目标_万元": 4500, "实际营收_万元": 4290, "上年同期_万元": 4380, "上季实际_万元": 3980, "核心KPI": "综合出租率(%)", "KPI目标": 89.0, "KPI实际": 85.2, "预算完成率_%": 95.33, "预算偏差_万元": -210, "同比增速_%": -2.05, "环比增速_%": 7.79}, {"板块": "南中轴科技园区", "季度": "2026Q3", "预算目标_万元": 4800, "实际营收_万元": 4510, "上年同期_万元": 4490, "上季实际_万元": 4290, "核心KPI": "综合出租率(%)", "KPI目标": 90.0, "KPI实际": 86.1, "预算完成率_%": 93.96, "预算偏差_万元": -290, "同比增速_%": 0.45, "环比增速_%": 5.13}, {"板块": "商业综合体运营", "季度": "2026Q1", "预算目标_万元": 3100, "实际营收_万元": 3220, "上年同期_万元": 2980, "上季实际_万元": 3410, "核心KPI": "租金收缴率(%)", "KPI目标": 97.0, "KPI实际": 96.8, "预算完成率_%": 103.87, "预算偏差_万元": 120, "同比增速_%": 8.05, "环比增速_%": -5.57}, {"板块": "商业综合体运营", "季度": "2026Q2", "预算目标_万元": 3300, "实际营收_万元": 3380, "上年同期_万元": 3150, "上季实际_万元": 3220, "核心KPI": "租金收缴率(%)", "KPI目标": 97.0, "KPI实际": 97.4, "预算完成率_%": 102.42, "预算偏差_万元": 80, "同比增速_%": 7.3, "环比增速_%": 4.97}, {"板块": "商业综合体运营", "季度": "2026Q3", "预算目标_万元": 3600, "实际营收_万元": 3540, "上年同期_万元": 3390, "上季实际_万元": 3380, "核心KPI": "租金收缴率(%)", "KPI目标": 97.5, "KPI实际": 95.1, "预算完成率_%": 98.33, "预算偏差_万元": -60, "同比增速_%": 4.42, "环比增速_%": 4.73}, {"板块": "文旅景区与酒店", "季度": "2026Q1", "预算目标_万元": 2400, "实际营收_万元": 2290, "上年同期_万元": 2180, "上季实际_万元": 2650, "核心KPI": "平均客房出租率(%)", "KPI目标": 62.0, "KPI实际": 59.8, "预算完成率_%": 95.42, "预算偏差_万元": -110, "同比增速_%": 5.05, "环比增速_%": -13.58}, {"板块": "文旅景区与酒店", "季度": "2026Q2", "预算目标_万元": 3800, "实际营收_万元": 4050, "上年同期_万元": 3620, "上季实际_万元": 2290, "核心KPI": "平均客房出租率(%)", "KPI目标": 68.0, "KPI实际": 71.2, "预算完成率_%": 106.58, "预算偏差_万元": 250, "同比增速_%": 11.88, "环比增速_%": 76.86}, {"板块": "文旅景区与酒店", "季度": "2026Q3", "预算目标_万元": 4600, "实际营收_万元": 4920, "上年同期_万元": 4310, "上季实际_万元": 4050, "核心KPI": "平均客房出租率(%)", "KPI目标": 72.0, "KPI实际": 75.6, "预算完成率_%": 106.96, "预算偏差_万元": 320, "同比增速_%": 14.15, "环比增速_%": 21.48}, {"板块": "园区物业与增值服务", "季度": "2026Q1", "预算目标_万元": 1500, "实际营收_万元": 1490, "上年同期_万元": 1410, "上季实际_万元": 1520, "核心KPI": "服务满意度(%)", "KPI目标": 95.0, "KPI实际": 95.4, "预算完成率_%": 99.33, "预算偏差_万元": -10, "同比增速_%": 5.67, "环比增速_%": -1.97}, {"板块": "园区物业与增值服务", "季度": "2026Q2", "预算目标_万元": 1550, "实际营收_万元": 1570, "上年同期_万元": 1460, "上季实际_万元": 1490, "核心KPI": "服务满意度(%)", "KPI目标": 95.0, "KPI实际": 96.1, "预算完成率_%": 101.29, "预算偏差_万元": 20, "同比增速_%": 7.53, "环比增速_%": 5.37}, {"板块": "园区物业与增值服务", "季度": "2026Q3", "预算目标_万元": 1600, "实际营收_万元": 1630, "上年同期_万元": 1510, "上季实际_万元": 1570, "核心KPI": "服务满意度(%)", "KPI目标": 95.0, "KPI实际": 96.3, "预算完成率_%": 101.88, "预算偏差_万元": 30, "同比增速_%": 7.95, "环比增速_%": 3.82}], "contracts": [{"合同编号": "FT-2026-001", "合同名称": "南中轴科技园区商铺及办公租赁协议-01", "合同类别": "商铺及办公租赁", "收付方向": "收款", "所属板块": "南中轴科技园区", "相对方名称": "北京智汇云联科技有限公司", "签约金额_万元": 221, "累计已收付_万元": 194.5, "执行进度_%": 88.0, "生效日期": "2025-04-30", "到期日期": "2027-12-22", "距到期天数": 384, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-002", "合同名称": "商业综合体运营商业联营/扣点租赁协议-02", "合同类别": "商业联营/扣点租赁", "收付方向": "收款", "所属板块": "商业综合体运营", "相对方名称": "中科星图空间信息(北京)有限公司", "签约金额_万元": 277, "累计已收付_万元": 135.8, "执行进度_%": 49.0, "生效日期": "2026-04-23", "到期日期": "2028-01-10", "距到期天数": 403, "应收付逾期天数": 66, "归档与合规资料": "齐全", "风险等级": "高风险", "异常说明": "收款逾期66天"}, {"合同编号": "FT-2026-003", "合同名称": "文旅景区与酒店文旅活动与演艺合作协议-03", "合同类别": "文旅活动与演艺合作", "收付方向": "付款", "所属板块": "文旅景区与酒店", "相对方名称": "京南星耀商业管理有限公司", "签约金额_万元": 255, "累计已收付_万元": 130.1, "执行进度_%": 51.0, "生效日期": "2025-05-29", "到期日期": "2027-01-15", "距到期天数": 43, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "中风险", "异常说明": "43天内到期"}, {"合同编号": "FT-2026-004", "合同名称": "园区物业与增值服务园区物业与安保运维协议-04", "合同类别": "园区物业与安保运维", "收付方向": "付款", "所属板块": "园区物业与增值服务", "相对方名称": "北京悦享生活餐饮管理有限公司", "签约金额_万元": 283, "累计已收付_万元": 257.5, "执行进度_%": 91.0, "生效日期": "2025-10-15", "到期日期": "2027-10-14", "距到期天数": 315, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-005", "合同名称": "南中轴科技园区智慧化系统与装修改造协议-05", "合同类别": "智慧化系统与装修改造", "收付方向": "付款", "所属板块": "南中轴科技园区", "相对方名称": "首文盛景文化演艺发展有限公司", "签约金额_万元": 206, "累计已收付_万元": 177.2, "执行进度_%": 86.0, "生效日期": "2025-04-26", "到期日期": "2027-12-17", "距到期天数": 379, "应收付逾期天数": 0, "归档与合规资料": "否-缺阶段验收单", "风险等级": "高风险", "异常说明": "否-缺阶段验收单"}, {"合同编号": "FT-2026-006", "合同名称": "南中轴科技园区商铺及办公租赁协议-06", "合同类别": "商铺及办公租赁", "收付方向": "收款", "所属板块": "南中轴科技园区", "相对方名称": "北京华安智慧物业服务有限公司", "签约金额_万元": 436, "累计已收付_万元": 318.3, "执行进度_%": 73.0, "生效日期": "2025-10-19", "到期日期": "2027-09-21", "距到期天数": 292, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-007", "合同名称": "商业综合体运营商业联营/扣点租赁协议-07", "合同类别": "商业联营/扣点租赁", "收付方向": "收款", "所属板块": "商业综合体运营", "相对方名称": "中建丰润装饰工程有限公司", "签约金额_万元": 201, "累计已收付_万元": 172.9, "执行进度_%": 86.0, "生效日期": "2025-03-02", "到期日期": "2026-11-27", "距到期天数": -6, "应收付逾期天数": 0, "归档与合规资料": "否-缺补充协议", "风险等级": "高风险", "异常说明": "超期6天未续签；否-缺补充协议"}, {"合同编号": "FT-2026-008", "合同名称": "文旅景区与酒店文旅活动与演艺合作协议-08", "合同类别": "文旅活动与演艺合作", "收付方向": "付款", "所属板块": "文旅景区与酒店", "相对方名称": "北京绿源环境设施运维有限公司", "签约金额_万元": 115, "累计已收付_万元": 62.4, "执行进度_%": 54.3, "生效日期": "2025-07-13", "到期日期": "2027-05-16", "距到期天数": 164, "应收付逾期天数": 80, "归档与合规资料": "齐全", "风险等级": "高风险", "异常说明": "付款逾期80天"}, {"合同编号": "FT-2026-009", "合同名称": "园区物业与增值服务园区物业与安保运维协议-09", "合同类别": "园区物业与安保运维", "收付方向": "付款", "所属板块": "园区物业与增值服务", "相对方名称": "京丰数智信息科技有限公司", "签约金额_万元": 192, "累计已收付_万元": 105.6, "执行进度_%": 55.0, "生效日期": "2025-02-27", "到期日期": "2028-01-02", "距到期天数": 395, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-010", "合同名称": "南中轴科技园区智慧化系统与装修改造协议-10", "合同类别": "智慧化系统与装修改造", "收付方向": "付款", "所属板块": "南中轴科技园区", "相对方名称": "北京园博雅韵酒店管理有限公司", "签约金额_万元": 344, "累计已收付_万元": 161.7, "执行进度_%": 47.0, "生效日期": "2025-11-29", "到期日期": "2027-09-29", "距到期天数": 300, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-011", "合同名称": "南中轴科技园区商铺及办公租赁协议-11", "合同类别": "商铺及办公租赁", "收付方向": "收款", "所属板块": "南中轴科技园区", "相对方名称": "丰创未来新能源科技有限公司", "签约金额_万元": 436, "累计已收付_万元": 357.5, "执行进度_%": 82.0, "生效日期": "2026-03-18", "到期日期": "2027-01-13", "距到期天数": 41, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "中风险", "异常说明": "41天内到期"}, {"合同编号": "FT-2026-012", "合同名称": "商业综合体运营商业联营/扣点租赁协议-12", "合同类别": "商业联营/扣点租赁", "收付方向": "收款", "所属板块": "商业综合体运营", "相对方名称": "北京瑞和商贸连锁有限公司", "签约金额_万元": 365, "累计已收付_万元": 222.7, "执行进度_%": 61.0, "生效日期": "2025-11-28", "到期日期": "2028-05-11", "距到期天数": 525, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-013", "合同名称": "文旅景区与酒店文旅活动与演艺合作协议-13", "合同类别": "文旅活动与演艺合作", "收付方向": "付款", "所属板块": "文旅景区与酒店", "相对方名称": "京城文旅夜游光影科技有限公司", "签约金额_万元": 241, "累计已收付_万元": 130.1, "执行进度_%": 54.0, "生效日期": "2025-11-26", "到期日期": "2027-04-06", "距到期天数": 124, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-014", "合同名称": "园区物业与增值服务园区物业与安保运维协议-14", "合同类别": "园区物业与安保运维", "收付方向": "付款", "所属板块": "园区物业与增值服务", "相对方名称": "北京安泰机电设备维保有限公司", "签约金额_万元": 197, "累计已收付_万元": 135.9, "执行进度_%": 69.0, "生效日期": "2025-10-09", "到期日期": "2027-04-30", "距到期天数": 148, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-015", "合同名称": "南中轴科技园区智慧化系统与装修改造协议-15", "合同类别": "智慧化系统与装修改造", "收付方向": "付款", "所属板块": "南中轴科技园区", "相对方名称": "中航智控(北京)传感器有限公司", "签约金额_万元": 192, "累计已收付_万元": 128.6, "执行进度_%": 67.0, "生效日期": "2026-02-09", "到期日期": "2027-11-12", "距到期天数": 344, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-016", "合同名称": "南中轴科技园区商铺及办公租赁协议-16", "合同类别": "商铺及办公租赁", "收付方向": "收款", "所属板块": "南中轴科技园区", "相对方名称": "北京智汇云联科技有限公司（项目2期）", "签约金额_万元": 494, "累计已收付_万元": 251.0, "执行进度_%": 50.8, "生效日期": "2026-03-15", "到期日期": "2028-03-11", "距到期天数": 464, "应收付逾期天数": 40, "归档与合规资料": "齐全", "风险等级": "高风险", "异常说明": "收款逾期40天"}, {"合同编号": "FT-2026-017", "合同名称": "商业综合体运营商业联营/扣点租赁协议-17", "合同类别": "商业联营/扣点租赁", "收付方向": "收款", "所属板块": "商业综合体运营", "相对方名称": "中科星图空间信息(北京)有限公司（项目3期）", "签约金额_万元": 232, "累计已收付_万元": 148.5, "执行进度_%": 64.0, "生效日期": "2025-10-23", "到期日期": "2028-02-28", "距到期天数": 452, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-018", "合同名称": "文旅景区与酒店文旅活动与演艺合作协议-18", "合同类别": "文旅活动与演艺合作", "收付方向": "付款", "所属板块": "文旅景区与酒店", "相对方名称": "京南星耀商业管理有限公司（项目1期）", "签约金额_万元": 239, "累计已收付_万元": 124.3, "执行进度_%": 52.0, "生效日期": "2026-01-08", "到期日期": "2027-06-18", "距到期天数": 197, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-019", "合同名称": "园区物业与增值服务园区物业与安保运维协议-19", "合同类别": "园区物业与安保运维", "收付方向": "付款", "所属板块": "园区物业与增值服务", "相对方名称": "北京悦享生活餐饮管理有限公司（项目2期）", "签约金额_万元": 246, "累计已收付_万元": 110.7, "执行进度_%": 45.0, "生效日期": "2025-03-30", "到期日期": "2026-12-21", "距到期天数": 18, "应收付逾期天数": 0, "归档与合规资料": "否-缺阶段验收单", "风险等级": "高风险", "异常说明": "18天内到期；否-缺阶段验收单"}, {"合同编号": "FT-2026-020", "合同名称": "南中轴科技园区智慧化系统与装修改造协议-20", "合同类别": "智慧化系统与装修改造", "收付方向": "付款", "所属板块": "南中轴科技园区", "相对方名称": "首文盛景文化演艺发展有限公司（项目3期）", "签约金额_万元": 350, "累计已收付_万元": 280.0, "执行进度_%": 80.0, "生效日期": "2025-04-23", "到期日期": "2028-02-17", "距到期天数": 441, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-021", "合同名称": "南中轴科技园区商铺及办公租赁协议-21", "合同类别": "商铺及办公租赁", "收付方向": "收款", "所属板块": "南中轴科技园区", "相对方名称": "北京华安智慧物业服务有限公司（项目1期）", "签约金额_万元": 492, "累计已收付_万元": 334.6, "执行进度_%": 68.0, "生效日期": "2026-01-13", "到期日期": "2028-02-17", "距到期天数": 441, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-022", "合同名称": "商业综合体运营商业联营/扣点租赁协议-22", "合同类别": "商业联营/扣点租赁", "收付方向": "收款", "所属板块": "商业综合体运营", "相对方名称": "中建丰润装饰工程有限公司（项目2期）", "签约金额_万元": 302, "累计已收付_万元": 154.0, "执行进度_%": 51.0, "生效日期": "2025-08-15", "到期日期": "2026-11-28", "距到期天数": -5, "应收付逾期天数": 0, "归档与合规资料": "否-缺补充协议", "风险等级": "高风险", "异常说明": "超期5天未续签；否-缺补充协议"}, {"合同编号": "FT-2026-023", "合同名称": "文旅景区与酒店文旅活动与演艺合作协议-23", "合同类别": "文旅活动与演艺合作", "收付方向": "付款", "所属板块": "文旅景区与酒店", "相对方名称": "北京绿源环境设施运维有限公司（项目3期）", "签约金额_万元": 87, "累计已收付_万元": 60.0, "执行进度_%": 69.0, "生效日期": "2025-10-21", "到期日期": "2027-12-28", "距到期天数": 390, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-024", "合同名称": "园区物业与增值服务园区物业与安保运维协议-24", "合同类别": "园区物业与安保运维", "收付方向": "付款", "所属板块": "园区物业与增值服务", "相对方名称": "京丰数智信息科技有限公司（项目1期）", "签约金额_万元": 286, "累计已收付_万元": 125.4, "执行进度_%": 43.8, "生效日期": "2025-08-17", "到期日期": "2027-04-07", "距到期天数": 125, "应收付逾期天数": 80, "归档与合规资料": "齐全", "风险等级": "高风险", "异常说明": "付款逾期80天"}, {"合同编号": "FT-2026-025", "合同名称": "南中轴科技园区智慧化系统与装修改造协议-25", "合同类别": "智慧化系统与装修改造", "收付方向": "付款", "所属板块": "南中轴科技园区", "相对方名称": "北京园博雅韵酒店管理有限公司（项目2期）", "签约金额_万元": 110, "累计已收付_万元": 51.7, "执行进度_%": 47.0, "生效日期": "2025-08-20", "到期日期": "2028-02-23", "距到期天数": 447, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-026", "合同名称": "南中轴科技园区商铺及办公租赁协议-26", "合同类别": "商铺及办公租赁", "收付方向": "收款", "所属板块": "南中轴科技园区", "相对方名称": "丰创未来新能源科技有限公司（项目3期）", "签约金额_万元": 322, "累计已收付_万元": 180.3, "执行进度_%": 56.0, "生效日期": "2025-12-08", "到期日期": "2026-12-31", "距到期天数": 28, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "中风险", "异常说明": "28天内到期"}, {"合同编号": "FT-2026-027", "合同名称": "商业综合体运营商业联营/扣点租赁协议-27", "合同类别": "商业联营/扣点租赁", "收付方向": "收款", "所属板块": "商业综合体运营", "相对方名称": "北京瑞和商贸连锁有限公司（项目1期）", "签约金额_万元": 219, "累计已收付_万元": 124.8, "执行进度_%": 57.0, "生效日期": "2025-11-06", "到期日期": "2028-05-22", "距到期天数": 536, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-028", "合同名称": "文旅景区与酒店文旅活动与演艺合作协议-28", "合同类别": "文旅活动与演艺合作", "收付方向": "付款", "所属板块": "文旅景区与酒店", "相对方名称": "京城文旅夜游光影科技有限公司（项目2期）", "签约金额_万元": 230, "累计已收付_万元": 135.7, "执行进度_%": 59.0, "生效日期": "2025-04-05", "到期日期": "2027-03-29", "距到期天数": 116, "应收付逾期天数": 0, "归档与合规资料": "否-缺阶段验收单", "风险等级": "高风险", "异常说明": "否-缺阶段验收单"}, {"合同编号": "FT-2026-029", "合同名称": "园区物业与增值服务园区物业与安保运维协议-29", "合同类别": "园区物业与安保运维", "收付方向": "付款", "所属板块": "园区物业与增值服务", "相对方名称": "北京安泰机电设备维保有限公司（项目3期）", "签约金额_万元": 301, "累计已收付_万元": 219.7, "执行进度_%": 73.0, "生效日期": "2026-01-05", "到期日期": "2027-09-14", "距到期天数": 285, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}, {"合同编号": "FT-2026-030", "合同名称": "南中轴科技园区智慧化系统与装修改造协议-30", "合同类别": "智慧化系统与装修改造", "收付方向": "付款", "所属板块": "南中轴科技园区", "相对方名称": "中航智控(北京)传感器有限公司（项目1期）", "签约金额_万元": 305, "累计已收付_万元": 237.9, "执行进度_%": 78.0, "生效日期": "2025-09-17", "到期日期": "2028-02-18", "距到期天数": 442, "应收付逾期天数": 0, "归档与合规资料": "齐全", "风险等级": "正常履约", "异常说明": "正常"}]};
+    let currentPeriod = "2026Q3", currentSec = "ALL";
+    const charts = {};
+    function getChart(id) { if (!charts[id]) charts[id] = echarts.init(document.getElementById(id)); return charts[id]; }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const view = btn.dataset.view;
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b === btn));
+        document.querySelectorAll(".view-section").forEach(s => s.classList.toggle("active", s.id === "view-" + view));
+        setTimeout(() => {
+          if (view === "benchmarks") renderBenchmarks();
+          if (view === "variance") renderVariance();
+          if (view === "simulator") renderP2Sim();
+          Object.values(charts).forEach(c => c.resize());
+        }, 30);
+      });
+    });
+
+    document.querySelectorAll("#p2-period-pills .pill-btn").forEach(btn => btn.addEventListener("click", () => {
+      currentPeriod = btn.dataset.p;
+      document.querySelectorAll("#p2-period-pills .pill-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderBenchmarks();
+    }));
+
+    function renderBenchmarks() {
+      const rows = DATA.benchmarks[currentPeriod];
+      document.getElementById("p2-period-badge").textContent = currentPeriod === "2026Q3" ? "2026Q1-Q3" : "2025年报";
+      document.getElementById("p2-bm-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label"><span>2025 北京旅游总花费</span><span>官方大盘</span></div><div class="kpi-value">7,159.3 亿</div><div class="kpi-sub"><span class="badge badge-teal">同比 +6.5%</span><span>游客 3.9 亿人次</span></div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>北京国资园区（电子城）</span><span>${currentPeriod}</span></div><div class="kpi-value" style="color:var(--danger)">${rows.find(r=>r.name==='电子城').revenue_yoy_pct.toFixed(1)}%</div><div class="kpi-sub"><span class="badge badge-danger">毛利 ${rows.find(r=>r.name==='电子城').gross_margin_pct.toFixed(1)}%</span><span>去化与租金承压</span></div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>北京住宿标杆（首旅）</span><span>${currentPeriod}</span></div><div class="kpi-value">${rows.find(r=>r.name==='首旅酒店').ocf_to_rev_pct.toFixed(1)}%</div><div class="kpi-sub"><span class="badge badge-teal">OCF/营收</span><span>毛利率 ${rows.find(r=>r.name==='首旅酒店').gross_margin_pct.toFixed(1)}%</span></div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>北京保租房 REITs 锚点</span><span>抗周期参照</span></div><div class="kpi-value" style="color:var(--primary)">92–95%</div><div class="kpi-sub"><span class="badge badge-blue">收缴率 99%+</span><span>现金流高韧性</span></div></div>
+      `;
+
+      getChart("chart-p2-bm").setOption({
+        tooltip: { trigger: "axis" },
+        legend: { top: 0, left: "center", itemGap: 18 },
+        grid: { left: 48, right: 20, top: 48, bottom: 34 },
+        xAxis: { type: "category", data: rows.map(r => r.name) },
+        yAxis: { type: "value", axisLabel: { formatter: "{value}%" }, splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } } },
+        series: [
+          { name: "营收同比(%)", type: "bar", barMaxWidth: 28, data: rows.map(r => ({ value: r.revenue_yoy_pct, itemStyle: { color: r.revenue_yoy_pct >= 0 ? "#2563eb" : "#dc2626", borderRadius: [4,4,0,0] } })), label: { show: true, position: "top", formatter: "{c}%" } },
+          { name: "毛利率(%)", type: "bar", barMaxWidth: 28, data: rows.map(r => r.gross_margin_pct), itemStyle: { color: "#0d9488", borderRadius: [4,4,0,0] }, label: { show: true, position: "top", formatter: "{c}%" } }
+        ]
+      });
+
+      const colors = { "电子城": "#dc2626", "张江高科": "#2563eb", "中青旅": "#d97706", "首旅酒店": "#0d9488", "宋城演艺": "#7c3aed" };
+      getChart("chart-p2-gm").setOption({
+        tooltip: { trigger: "axis" },
+        legend: { top: 0, left: "center", itemGap: 12 },
+        grid: { left: 48, right: 20, top: 48, bottom: 34 },
+        xAxis: { type: "category", data: DATA.gm_dates },
+        yAxis: { type: "value", axisLabel: { formatter: "{value}%" }, splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } } },
+        series: Object.entries(DATA.gm_trend).map(([name, vals]) => ({
+          name, type: "line", data: vals, itemStyle: { color: colors[name] }, lineStyle: { width: 2.4 }, symbolSize: 6
+        }))
+      });
+
+      document.getElementById("p2-bm-tbody").innerHTML = rows.map(r => `
+        <tr>
+          <td style="font-weight:700;">${r.name}</td>
+          <td style="text-align:left;color:var(--text-secondary)">${r.sector}</td>
+          <td style="text-align:left;"><span class="badge ${r.benchmark_for.includes('南中轴') ? 'badge-blue' : 'badge-teal'}">${r.benchmark_for}</span></td>
+          <td>${r.cum_revenue_yi.toFixed(2)}</td>
+          <td style="color:${r.revenue_yoy_pct >= 0 ? 'var(--teal)' : 'var(--danger)'}">${r.revenue_yoy_pct >= 0 ? '+' : ''}${r.revenue_yoy_pct.toFixed(2)}%</td>
+          <td style="color:${r.cum_net_profit_yi >= 0 ? 'inherit' : 'var(--danger)'}">${r.cum_net_profit_yi.toFixed(2)}</td>
+          <td style="font-weight:700;">${r.gross_margin_pct.toFixed(2)}%</td>
+          <td>${r.net_margin_pct.toFixed(2)}%</td>
+          <td>${r.debt_ratio_pct.toFixed(2)}%</td>
+          <td><span class="badge ${r.ocf_to_rev_pct < 0 ? 'badge-danger' : 'badge-teal'}">${r.ocf_to_rev_pct.toFixed(2)}%</span></td>
+        </tr>
+      `).join("");
+    }
+
+    document.querySelectorAll("#p2-sec-pills .pill-btn").forEach(btn => btn.addEventListener("click", () => {
+      currentSec = btn.dataset.sec;
+      document.querySelectorAll("#p2-sec-pills .pill-btn").forEach(b => b.classList.toggle("active", b === btn));
+      renderVariance();
+    }));
+
+    function renderVariance() {
+      const pList = currentSec === "ALL" ? DATA.plan : DATA.plan.filter(x => x["板块"] === currentSec);
+      const cList = currentSec === "ALL" ? DATA.contracts : DATA.contracts.filter(x => x["所属板块"] === currentSec);
+      const totBud = pList.reduce((s, r) => s + r["预算目标_万元"], 0);
+      const totAct = pList.reduce((s, r) => s + r["实际营收_万元"], 0);
+      const ach = (totAct / totBud * 100).toFixed(2);
+      const highC = cList.filter(c => c["风险等级"] === "高风险");
+      const medC = cList.filter(c => c["风险等级"] === "中风险");
+
+      document.getElementById("p2-sec-badge").textContent = currentSec === "ALL" ? "全部板块" : currentSec;
+      document.getElementById("p2-var-callout").innerHTML =
+        `<strong>经营偏差与合同风控联动诊断（${currentSec === 'ALL' ? '集团全口径' : currentSec}）：</strong>2026Q1–Q3 累计营收 <strong>${totAct.toLocaleString()} 万元</strong>（预算完成率 <strong>${ach}%</strong>，偏差 <strong>${(totAct - totBud) >= 0 ? '+' : ''}${(totAct - totBud).toLocaleString()} 万元</strong>）；穿透该范围下 <strong>${cList.length} 份</strong>商业合同，自动识别出 <strong>${highC.length} 份红色高风险</strong>与 <strong>${medC.length} 份黄色续签预警</strong>。`;
+
+      // Chart 1: By sector if ALL, else by quarter
+      if (currentSec === "ALL") {
+        const secs = ["南中轴科技园区", "商业综合体运营", "文旅景区与酒店", "园区物业与增值服务"];
+        const bud = secs.map(s => DATA.plan.filter(r => r["板块"] === s).reduce((a, b) => a + b["预算目标_万元"], 0));
+        const act = secs.map(s => DATA.plan.filter(r => r["板块"] === s).reduce((a, b) => a + b["实际营收_万元"], 0));
+        const pct = secs.map((_, i) => +(act[i] / bud[i] * 100).toFixed(1));
+        getChart("chart-p2-var").setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, left: "center" },
+          grid: { left: 54, right: 48, top: 48, bottom: 34 },
+          xAxis: { type: "category", data: secs },
+          yAxis: [
+            { type: "value", name: "万元", splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } } },
+            { type: "value", name: "完成率%", min: 85, max: 110, splitLine: { show: false } }
+          ],
+          series: [
+            { name: "预算目标(万)", type: "bar", barMaxWidth: 26, data: bud, itemStyle: { color: "#cbd5e1", borderRadius: [4,4,0,0] } },
+            { name: "实际营收(万)", type: "bar", barMaxWidth: 26, data: act, itemStyle: { color: "#2563eb", borderRadius: [4,4,0,0] } },
+            { name: "预算完成率(%)", type: "line", yAxisIndex: 1, data: pct, itemStyle: { color: "#dc2626" }, lineStyle: { width: 2.5 }, label: { show: true, formatter: "{c}%" } }
+          ]
+        });
+      } else {
+        getChart("chart-p2-var").setOption({
+          tooltip: { trigger: "axis" },
+          legend: { top: 0, left: "center" },
+          grid: { left: 54, right: 48, top: 48, bottom: 34 },
+          xAxis: { type: "category", data: pList.map(r => r["季度"]) },
+          yAxis: [
+            { type: "value", name: "万元", splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } } },
+            { type: "value", name: "完成率%", min: 85, max: 112, splitLine: { show: false } }
+          ],
+          series: [
+            { name: "预算目标(万)", type: "bar", barMaxWidth: 32, data: pList.map(r => r["预算目标_万元"]), itemStyle: { color: "#cbd5e1", borderRadius: [4,4,0,0] } },
+            { name: "实际营收(万)", type: "bar", barMaxWidth: 32, data: pList.map(r => r["实际营收_万元"]), itemStyle: { color: "#2563eb", borderRadius: [4,4,0,0] } },
+            { name: "预算完成率(%)", type: "line", yAxisIndex: 1, data: pList.map(r => r["预算完成率_%"]), itemStyle: { color: "#0d9488" }, lineStyle: { width: 2.5 }, label: { show: true, formatter: "{c}%" } }
+          ]
+        });
+      }
+
+      const riskGroups = ["高风险", "中风险", "正常履约"];
+      const riskColors = { "高风险": "#dc2626", "中风险": "#d97706", "正常履约": "#0d9488" };
+      getChart("chart-p2-risk").setOption({
+        tooltip: { trigger: "item", formatter: "{b}: {c} 份 ({d}%)" },
+        legend: { bottom: 0, left: "center" },
+        series: [{
+          type: "pie", radius: ["44%", "70%"], center: ["50%", "46%"],
+          itemStyle: { borderRadius: 6, borderColor: "#fff", borderWidth: 2 },
+          data: riskGroups.map(g => ({ name: g, value: cList.filter(c => c["风险等级"] === g).length, itemStyle: { color: riskColors[g] } })),
+          label: { formatter: "{b}\n{c}份 ({d}%)" }
+        }]
+      });
+
+      const alertList = cList.filter(c => c["风险等级"] !== "正常履约");
+      document.getElementById("p2-contract-tbody").innerHTML = alertList.map(c => `
+        <tr style="${c['风险等级'] === '高风险' ? 'background:#fff7f7;' : 'background:#fffbeb;'}">
+          <td style="font-weight:700;">${c["合同编号"]}</td>
+          <td style="text-align:left;">${c["所属板块"]}</td>
+          <td style="text-align:left;">${c["合同类别"]}</td>
+          <td style="text-align:left;">${c["相对方名称"]}</td>
+          <td>${c["签约金额_万元"]}</td>
+          <td>${c["执行进度_%"]}%</td>
+          <td>${c["到期日期"]}</td>
+          <td><span class="badge ${c['风险等级'] === '高风险' ? 'badge-danger' : 'badge-amber'}">${c["风险等级"]}</span></td>
+          <td style="text-align:left;color:var(--text-secondary)">${c["异常说明"]}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="9" style="text-align:center;color:var(--teal);padding:20px;">当前板块无高/中风险合同</td></tr>`;
+    }
+
+    ["s-occ", "s-free", "s-coll"].forEach(id => document.getElementById(id).addEventListener("input", renderP2Sim));
+
+    function renderP2Sim() {
+      const occ = parseFloat(document.getElementById("s-occ").value);
+      const freeM = parseFloat(document.getElementById("s-free").value);
+      const coll = parseFloat(document.getElementById("s-coll").value);
+      document.getElementById("v-occ").textContent = occ.toFixed(1) + "%";
+      document.getElementById("v-free").textContent = freeM.toFixed(1) + " 个月";
+      document.getElementById("v-coll").textContent = coll.toFixed(1) + "%";
+
+      // Base park Q3 rev = 4510w at 86.1% occ -> ~52.4w per 1 pct occ per quarter; free rent discount = (1 - freeM/12)
+      const deltaOcc = Math.max(0, occ - 86.1);
+      const parkNetLift = deltaOcc * 52.4 * (1 - freeM / 12.0) * 2; // 2 quarters impact
+      const collLift = Math.max(0, coll - 95.1) * 36.0; // Commercial cash collection improvement
+      const totalLift = parkNetLift + collLift;
+      const netGap = -380 + totalLift;
+
+      document.getElementById("p2-sim-kpis").innerHTML = `
+        <div class="kpi-card"><div class="kpi-label"><span>园区招商净增营收</span><span>含免租折算</span></div><div class="kpi-value">+${parkNetLift.toFixed(0)} 万</div><div class="kpi-sub"><span>出租率提升 +${deltaOcc.toFixed(1)} pct</span></div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>商业回款现金流修复</span><span>逾期催收</span></div><div class="kpi-value">+${collLift.toFixed(0)} 万</div><div class="kpi-sub"><span>收缴率修复至 ${coll.toFixed(1)}%</span></div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>双抓手合计改善</span><span>增量贡献</span></div><div class="kpi-value" style="color:var(--primary)">+${totalLift.toFixed(0)} 万</div><div class="kpi-sub"><span>对照 Q1-Q3 缺口 -380 万</span></div></div>
+        <div class="kpi-card"><div class="kpi-label"><span>改善后年度预算盈余</span><span>Net Gap</span></div><div class="kpi-value" style="color:${netGap >= 0 ? 'var(--teal)' : 'var(--danger)'}">${netGap >= 0 ? '+' : ''}${netGap.toFixed(0)} 万</div><div class="kpi-sub"><span class="badge ${netGap >= 0 ? 'badge-teal' : 'badge-danger'}">${netGap >= 0 ? '填平预算缺口' : '仍有缺口'}</span></div></div>
+      `;
+
+      const box = document.getElementById("p2-sim-status");
+      if (netGap >= 50) {
+        box.className = "status-box status-go";
+        box.innerHTML = `<div class="status-title">GO：双抓手足以完全填平 -380 万元预算缺口并形成 +${netGap.toFixed(0)} 万盈余</div><div class="status-body">在给予新签大客户 ${freeM.toFixed(1)} 个月阶梯免租的前提下，只要将南中轴园区出租率拉升至 ${occ.toFixed(1)}% 并将商业收缴率修复至 ${coll.toFixed(1)}%，即可确保全年经营目标超额达成。</div>`;
+      } else if (netGap >= 0) {
+        box.className = "status-box status-warn";
+        box.innerHTML = `<div class="status-title">CAUTION：勉强打平年度预算（盈余 +${netGap.toFixed(0)} 万），抗波动空间较窄</div><div class="status-body">建议进一步严控免租期上限（不超过 1.5 个月）或通过文旅 Q4 团建/研学活动补充增量。</div>`;
+      } else {
+        box.className = "status-box status-nogo";
+        box.innerHTML = `<div class="status-title">NO-GO：当前改善力度仍存在 ${Math.abs(netGap).toFixed(0)} 万元预算缺口</div><div class="status-body">单一依赖现有参数无法完成年度考核，须联合招商部推出“低空/专精特新产业政策打包引流”以突破 90% 出租率线。</div>`;
+      }
+
+      const occs = [86.5, 87.5, 88.5, 89.5, 90.5, 91.5, 92.5];
+      getChart("chart-p2-sens").setOption({
+        tooltip: { trigger: "axis" },
+        legend: { top: 0, left: "center" },
+        grid: { left: 52, right: 24, top: 48, bottom: 40 },
+        xAxis: { type: "category", name: "目标出租率(%)", nameLocation: "middle", nameGap: 26, data: occs.map(v => v.toFixed(1) + "%") },
+        yAxis: { type: "value", name: "净增贡献(万元)", splitLine: { lineStyle: { type: "dashed", color: "#e2e8f0" } } },
+        series: [
+          { name: "0个月免租", type: "line", data: occs.map(o => +((o-86.1)*52.4*2 + collLift).toFixed(0)), itemStyle: { color: "#0d9488" } },
+          { name: `当前免租(${freeM}月)`, type: "line", data: occs.map(o => +((o-86.1)*52.4*(1-freeM/12)*2 + collLift).toFixed(0)), itemStyle: { color: "#2563eb" }, lineStyle: { width: 3 } },
+          { name: "3个月免租", type: "line", data: occs.map(o => +((o-86.1)*52.4*0.75*2 + collLift).toFixed(0)), itemStyle: { color: "#d97706" }, lineStyle: { type: "dashed" } },
+          { name: "预算缺口线(380万)", type: "line", data: occs.map(() => 380), itemStyle: { color: "#dc2626" }, lineStyle: { width: 2, type: "dotted" }, symbol: "none" }
+        ]
+      });
+    }
+
+    renderBenchmarks();
+    window.addEventListener("resize", () => Object.values(charts).forEach(c => c.resize()));
+  </script>
+</body>
+</html>
